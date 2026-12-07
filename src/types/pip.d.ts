@@ -12,3 +12,11 @@ interface DocumentPictureInPicture extends EventTarget {
 interface Window {
   documentPictureInPicture?: DocumentPictureInPicture;
 }
+
+type WebKitPresentationMode = 'inline' | 'fullscreen' | 'picture-in-picture';
+
+interface HTMLVideoElement {
+  webkitPresentationMode?: WebKitPresentationMode;
+  webkitSupportsPresentationMode?: (mode: WebKitPresentationMode) => boolean;
+  webkitSetPresentationMode?: (mode: WebKitPresentationMode) => void;
+}

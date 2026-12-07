@@ -580,7 +580,7 @@ export function App() {
     setTimeout(() => setCopiedType(null), 1800);
   };
 
-  // Keep Video PiP Canvas updated
+  // Keep Video PiP Canvas updated (also keep stream alive while preview card is open)
   useEffect(() => {
     if (pipMode !== 'video' || !canvasRef.current) return;
     const draw = () => {
@@ -596,7 +596,7 @@ export function App() {
       });
     };
     draw();
-    const interval = window.setInterval(draw, 500);
+    const interval = window.setInterval(draw, 450);
     return () => window.clearInterval(interval);
   }, [
     pipMode,
@@ -614,6 +614,14 @@ export function App() {
       pipWindow.close();
     }
     setPipWindow(null);
+    const video = videoRef.current;
+    if (video?.webkitPresentationMode === 'picture-in-picture' && video.webkitSetPresentationMode) {
+      try {
+        video.webkitSetPresentationMode('inline');
+      } catch {
+        // ignore
+      }
+    }
     if (document.pictureInPictureElement) {
       try {
         await document.exitPictureInPicture();
@@ -686,16 +694,33 @@ export function App() {
     setPipError(null);
     const canvas = canvasRef.current;
     const video = videoRef.current;
-    if (!canvas || !video || !document.pictureInPictureEnabled) {
+    if (!canvas || !video) {
+      setPipMode('floating-inpage');
+      return;
+    }
+
+    const supportsStdPip = Boolean(
+      document.pictureInPictureEnabled && typeof video.requestPictureInPicture === 'function'
+    );
+    const supportsWebkitPip = Boolean(
+      video.webkitSupportsPresentationMode?.('picture-in-picture') &&
+        typeof video.webkitSetPresentationMode === 'function'
+    );
+
+    if (!supportsStdPip && !supportsWebkitPip) {
       setPipError(
-        'Browser ini tidak mendukung OS Picture-in-Picture. Menggunakan Floating Mini Window di dalam halaman.'
+        'Browser ini tidak mendukung OS Video PiP. Dialihkan ke Mini Tab sentuh di dalam halaman.'
       );
       setPipMode('floating-inpage');
       return;
     }
 
     try {
-      await closeAllPip();
+      if (pipWindow && !pipWindow.closed) {
+        pipWindow.close();
+        setPipWindow(null);
+      }
+
       renderBoardToCanvas(canvas, {
         fen,
         orientation,
@@ -711,19 +736,33 @@ export function App() {
         video.srcObject = stream;
         streamStartedRef.current = true;
       }
-      await video.play();
-      await video.requestPictureInPicture();
+
       setPipMode('video');
+      await video.play();
+
+      // Wait briefly for metadata if stream just started (important for iOS Safari)
+      if (video.readyState < 1) {
+        await new Promise<void>((resolve) => {
+          const done = () => resolve();
+          video.addEventListener('loadedmetadata', done, { once: true });
+          window.setTimeout(done, 450);
+        });
+      }
+
+      if (supportsWebkitPip && video.webkitSetPresentationMode) {
+        video.webkitSetPresentationMode('picture-in-picture');
+      } else if (supportsStdPip) {
+        await video.requestPictureInPicture();
+      }
     } catch (err) {
       setPipError(
         err instanceof Error
-          ? `Video PiP tidak tersedia (${err.message}). Dialihkan ke Floating Mini Window.`
-          : 'Video PiP gagal, dialihkan ke Floating Mini Window.'
+          ? `PiP otomatis ditahan browser (${err.message}). Ketuk ikon PiP di pemutar Video PiP di bawah, atau gunakan Mini Tab.`
+          : 'PiP otomatis ditahan browser. Ketuk ikon PiP di pemutar Video PiP di bawah, atau gunakan Mini Tab.'
       );
-      setPipMode('floating-inpage');
     }
   }, [
-    closeAllPip,
+    pipWindow,
     fen,
     orientation,
     lastMove,
@@ -745,24 +784,36 @@ export function App() {
     await openVideoPip();
   };
 
-  // Listen to video PiP exit event
+  // Listen to video PiP exit events (standard + Safari webkit)
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     const onLeave = () => {
       setPipMode((curr) => (curr === 'video' ? 'none' : curr));
     };
+    const onWebkitModeChange = () => {
+      if (video.webkitPresentationMode === 'inline') {
+        setPipMode((curr) => (curr === 'video' ? 'none' : curr));
+      }
+    };
     video.addEventListener('leavepictureinpicture', onLeave);
-    return () => video.removeEventListener('leavepictureinpicture', onLeave);
+    video.addEventListener('webkitpresentationmodechanged', onWebkitModeChange);
+    return () => {
+      video.removeEventListener('leavepictureinpicture', onLeave);
+      video.removeEventListener('webkitpresentationmodechanged', onWebkitModeChange);
+    };
   }, []);
 
-  // Drag & resize clamping for in-page floating mini window
+  // Pointer drag (mouse + touch) & resize clamping for in-page floating mini window
   useEffect(() => {
-    const onMove = (e: MouseEvent) => {
+    const getMaxX = () => Math.max(8, window.innerWidth - Math.min(365, window.innerWidth - 16) - 8);
+    const getMaxY = () => Math.max(8, window.innerHeight - 240);
+
+    const onMove = (e: PointerEvent) => {
       if (!dragOffsetRef.current) return;
       setFloatingPos({
-        x: Math.max(8, Math.min(window.innerWidth - 380, e.clientX - dragOffsetRef.current.dx)),
-        y: Math.max(8, Math.min(window.innerHeight - 480, e.clientY - dragOffsetRef.current.dy)),
+        x: Math.max(8, Math.min(getMaxX(), e.clientX - dragOffsetRef.current.dx)),
+        y: Math.max(8, Math.min(getMaxY(), e.clientY - dragOffsetRef.current.dy)),
       });
     };
     const onUp = () => {
@@ -770,16 +821,18 @@ export function App() {
     };
     const onResize = () => {
       setFloatingPos((pos) => ({
-        x: Math.max(8, Math.min(window.innerWidth - 380, pos.x)),
-        y: Math.max(8, Math.min(window.innerHeight - 480, pos.y)),
+        x: Math.max(8, Math.min(getMaxX(), pos.x)),
+        y: Math.max(8, Math.min(getMaxY(), pos.y)),
       }));
     };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     window.addEventListener('resize', onResize);
     return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       window.removeEventListener('resize', onResize);
     };
   }, []);
@@ -801,19 +854,44 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      {/* Hidden Canvas + Video for Video PiP Fallback */}
+      {/* Canvas + Video for Video PiP (visible compact control card when active for iOS Safari compatibility) */}
       <canvas
         ref={canvasRef}
         width={420}
         height={500}
         className="hidden"
       />
-      <video
-        ref={videoRef}
-        muted
-        playsInline
-        className="fixed w-px h-px opacity-0 pointer-events-none"
-      />
+      <div
+        className={
+          pipMode === 'video'
+            ? 'fixed bottom-4 right-4 z-40 w-56 rounded-2xl bg-slate-900/95 border border-indigo-500/40 p-2 shadow-2xl flex flex-col gap-1.5'
+            : 'fixed w-px h-px opacity-0 pointer-events-none overflow-hidden'
+        }
+      >
+        {pipMode === 'video' && (
+          <div className="flex items-center justify-between text-[11px] text-slate-300 px-1">
+            <span className="font-semibold truncate">Stream Video PiP</span>
+            <button
+              onClick={closeAllPip}
+              className="text-rose-400 hover:text-rose-300 font-semibold cursor-pointer"
+            >
+              Tutup
+            </button>
+          </div>
+        )}
+        <video
+          ref={videoRef}
+          muted
+          playsInline
+          controls={pipMode === 'video'}
+          className={pipMode === 'video' ? 'w-full rounded-xl bg-slate-950' : 'w-px h-px'}
+        />
+        {pipMode === 'video' && (
+          <p className="text-[10px] text-slate-400 leading-snug px-1">
+            Di iPhone/iOS, Video PiP hanya menampilkan papan &amp; saran (tidak bisa klik bidak langsung di atas aplikasi lain).
+          </p>
+        )}
+      </div>
 
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
@@ -1507,18 +1585,18 @@ export function App() {
       {pipMode === 'floating-inpage' && (
         <div
           style={{ left: floatingPos.x, top: floatingPos.y }}
-          className="fixed z-50 w-[372px] h-[565px] max-h-[90vh] rounded-2xl overflow-hidden shadow-2xl ring-2 ring-emerald-500/40 bg-slate-950 flex flex-col"
+          className="fixed z-50 w-[min(365px,calc(100vw-16px))] h-[min(550px,85dvh)] rounded-2xl overflow-hidden shadow-2xl ring-2 ring-emerald-500/40 bg-slate-950 flex flex-col"
         >
           <div
-            onMouseDown={(e) => {
+            onPointerDown={(e) => {
               dragOffsetRef.current = {
                 dx: e.clientX - floatingPos.x,
                 dy: e.clientY - floatingPos.y,
               };
             }}
-            className="h-5 bg-slate-900 border-b border-slate-800 flex items-center justify-center cursor-move text-[10px] text-slate-400"
+            className="h-7 bg-slate-900 border-b border-slate-800 flex items-center justify-center cursor-move touch-none text-[11px] text-slate-300"
           >
-            ⋮⋮ Seret untuk memindahkan posisi mini window ⋮⋮
+            ⋮⋮ Seret untuk geser mini window ⋮⋮
           </div>
           <div className="flex-1 min-h-0">
             <PipWindowContent
