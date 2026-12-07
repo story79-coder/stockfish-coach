@@ -51,7 +51,13 @@ export const EvalBar: React.FC<EvalBarProps> = ({ score, orientation, compact = 
       {/* Score text */}
       <span
         className={`absolute left-0 right-0 text-center font-mono font-bold tracking-tighter leading-none pointer-events-none px-0.5 ${
-          compact ? 'text-[9px]' : 'text-[10px]'
+          compact
+            ? label.length >= 5
+              ? 'text-[8px]'
+              : 'text-[9px]'
+            : label.length >= 5
+              ? 'text-[9px]'
+              : 'text-[10px]'
         } ${
           whiteAdvantage
             ? orientation === 'w'

@@ -39,6 +39,7 @@ import {
   stockfishService,
 } from './engine/stockfishService';
 import { ChessBoard } from './components/ChessBoard';
+import { CustomBoardEditor } from './components/CustomBoardEditor';
 import { EvalBar } from './components/EvalBar';
 import { PipWindowContent } from './components/PipWindowContent';
 import { renderBoardToCanvas } from './utils/canvasPipRenderer';
@@ -99,6 +100,7 @@ function computeMaterial(fen: string): { whiteAdv: number } {
 export function App() {
   const [fen, setFen] = useState<string>(STARTING_FEN);
   const [gameMode, setGameMode] = useState<GameMode>('vs-ai');
+  const [isCustomMode, setIsCustomMode] = useState(false);
   const [playerColor, setPlayerColor] = useState<PlayerColor>('w');
   const [orientation, setOrientation] = useState<PlayerColor>('w');
   const [moves, setMoves] = useState<MoveRecord[]>([]);
@@ -281,7 +283,7 @@ export function App() {
 
   // Trigger AI move or Coach analysis whenever FEN / Mode / Settings change
   useEffect(() => {
-    if (!engineReady) return;
+    if (!engineReady || isCustomMode) return;
     const sessId = sessionIdRef.current;
 
     if (isGameOver) {
@@ -355,6 +357,7 @@ export function App() {
     }
   }, [
     engineReady,
+    isCustomMode,
     fen,
     gameMode,
     playerColor,
@@ -504,8 +507,38 @@ export function App() {
     setIsAiThinking(false);
     setIsAnalyzing(false);
     setEngineLines([]);
+    setIsCustomMode(false);
     setGameMode(newMode);
   }, []);
+
+  const handleOpenCustomEditor = useCallback(() => {
+    stockfishService.stop();
+    sessionIdRef.current += 1;
+    setIsAiThinking(false);
+    setIsAnalyzing(false);
+    setEngineLines([]);
+    setIsCustomMode(true);
+  }, []);
+
+  const handleStartCustomScenario = useCallback(
+    (customFen: string, targetMode: GameMode, sideChoice: PlayerColor) => {
+      stockfishService.stop();
+      sessionIdRef.current += 1;
+      setIsAiThinking(false);
+      setIsAnalyzing(false);
+      setMoves([]);
+      setLastMove(null);
+      setEngineLines([]);
+      setLastFeedback(null);
+      preMoveBestRef.current = null;
+      setGameMode(targetMode);
+      setPlayerColor(sideChoice);
+      setOrientation(sideChoice);
+      setIsCustomMode(false);
+      setFen(customFen);
+    },
+    []
+  );
 
   const handleSwitchSide = useCallback(
     (side: PlayerColor) => {
@@ -934,7 +967,7 @@ export function App() {
               <button
                 onClick={() => handleSwitchMode('vs-ai')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  gameMode === 'vs-ai'
+                  !isCustomMode && gameMode === 'vs-ai'
                     ? 'bg-emerald-600 text-white shadow'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
@@ -945,13 +978,24 @@ export function App() {
               <button
                 onClick={() => handleSwitchMode('sandbox')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  gameMode === 'sandbox'
+                  !isCustomMode && gameMode === 'sandbox'
                     ? 'bg-emerald-600 text-white shadow'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <Users className="w-3.5 h-3.5" />
                 Sandbox (2 Sisi)
+              </button>
+              <button
+                onClick={handleOpenCustomEditor}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  isCustomMode
+                    ? 'bg-amber-600 text-white shadow'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Custom
               </button>
             </div>
 
@@ -1037,8 +1081,16 @@ export function App() {
         </div>
       )}
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Main Content or Custom Board Editor */}
+      {isCustomMode ? (
+        <CustomBoardEditor
+          initialFen={fen}
+          initialOrientation={orientation}
+          onStartScenario={handleStartCustomScenario}
+          onCancel={() => setIsCustomMode(false)}
+        />
+      ) : (
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left/Center: Board Area */}
         <section className="lg:col-span-7 flex flex-col gap-3">
           {/* Top Player Banner */}
@@ -1545,6 +1597,7 @@ export function App() {
           </div>
         </aside>
       </main>
+      )}
 
       {/* Document Picture-in-Picture Portal (Always-on-top interactive window across apps) */}
       {pipMode === 'document' &&
