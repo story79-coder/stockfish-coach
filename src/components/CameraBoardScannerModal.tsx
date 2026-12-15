@@ -37,6 +37,10 @@ export const CameraBoardScannerModal: React.FC<CameraBoardScannerModalProps> = (
 }) => {
   const [sourceMode, setSourceMode] = useState<'choose' | 'camera' | 'align'>('choose');
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraStatus, setCameraStatus] = useState<string>('Menghubungkan kamera...');
+  const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
+  const [streamVersion, setStreamVersion] = useState(0);
   const [bottomColor, setBottomColor] = useState<PlayerColor>('w');
   const [turn, setTurn] = useState<PlayerColor>('w');
 
@@ -80,8 +84,9 @@ export const CameraBoardScannerModal: React.FC<CameraBoardScannerModalProps> = (
     setSourceMode('align');
   }, []);
 
-  const startCamera = async () => {
+  const startCamera = async (deviceIdOverride?: string) => {
     setCameraError(null);
+    setCameraStatus('Menghubungkan kamera...');
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError(
         'Kamera tidak didukung di konteks browser ini. Silakan gunakan Upload Screenshot.'
@@ -90,22 +95,33 @@ export const CameraBoardScannerModal: React.FC<CameraBoardScannerModalProps> = (
     }
     try {
       stopCamera();
+      const targetId = deviceIdOverride ?? selectedDeviceId;
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      const videoConstraint: MediaTrackConstraints = targetId
+        ? { deviceId: { exact: targetId }, width: { ideal: 1280 }, height: { ideal: 960 } }
+        : isMobile
+          ? { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } }
+          : { width: { ideal: 1280 }, height: { ideal: 960 } };
+
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 960 },
-        },
+        video: videoConstraint,
         audio: false,
       });
       streamRef.current = stream;
+
+      // Enumerate available cameras (now that permission is granted, labels are visible)
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter((d) => d.kind === 'videoinput');
+        setVideoDevices(cams);
+        const activeTrackId = stream.getVideoTracks()[0]?.getSettings()?.deviceId;
+        if (activeTrackId) setSelectedDeviceId(activeTrackId);
+      } catch {
+        // ignore enumerate failure
+      }
+
       setSourceMode('camera');
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
-        }
-      });
+      setStreamVersion((v) => v + 1);
     } catch (err) {
       setCameraError(
         err instanceof Error
@@ -114,6 +130,46 @@ export const CameraBoardScannerModal: React.FC<CameraBoardScannerModalProps> = (
       );
     }
   };
+
+  // Reliably attach MediaStream to <video> AFTER React commits the camera DOM element
+  useEffect(() => {
+    if (sourceMode !== 'camera') return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+
+    video.muted = true;
+    video.playsInline = true;
+    video.autoplay = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.srcObject = stream;
+
+    const updateStatus = () => {
+      if (video.videoWidth > 0 && video.videoHeight > 0) {
+        setCameraStatus(`Kamera aktif (${video.videoWidth}×${video.videoHeight})`);
+      }
+    };
+
+    video.addEventListener('loadedmetadata', updateStatus);
+    video.addEventListener('playing', updateStatus);
+
+    video
+      .play()
+      .then(updateStatus)
+      .catch((err) => {
+        setCameraError(
+          err instanceof Error
+            ? `Browser menahan pemutaran kamera (${err.message}). Coba ganti kamera atau gunakan Upload Screenshot.`
+            : 'Gagal memutar stream kamera.'
+        );
+      });
+
+    return () => {
+      video.removeEventListener('loadedmetadata', updateStatus);
+      video.removeEventListener('playing', updateStatus);
+    };
+  }, [sourceMode, streamVersion]);
 
   const handleCaptureFromCamera = () => {
     const video = videoRef.current;
@@ -297,7 +353,7 @@ export const CameraBoardScannerModal: React.FC<CameraBoardScannerModalProps> = (
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
-                  onClick={startCamera}
+                  onClick={() => startCamera()}
                   className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 cursor-pointer transition"
                 >
                   <Camera className="w-8 h-8 text-emerald-400" />
@@ -327,8 +383,30 @@ export const CameraBoardScannerModal: React.FC<CameraBoardScannerModalProps> = (
           )}
 
           {sourceMode === 'camera' && (
-            <div className="flex flex-col gap-3">
-              <div className="relative w-full max-h-[55dvh] rounded-xl overflow-hidden bg-black aspect-[4/3] mx-auto flex items-center justify-center">
+            <div className="flex flex-col gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-[11px] font-medium text-emerald-300">
+                  {cameraStatus}
+                </span>
+                {videoDevices.length > 1 && (
+                  <select
+                    value={selectedDeviceId}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      setSelectedDeviceId(id);
+                      startCamera(id);
+                    }}
+                    className="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-slate-200 cursor-pointer"
+                  >
+                    {videoDevices.map((dev, i) => (
+                      <option key={dev.deviceId} value={dev.deviceId}>
+                        {dev.label || `Kamera ${i + 1}`}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <div className="relative w-full max-h-[55dvh] rounded-xl overflow-hidden bg-slate-950 aspect-[4/3] mx-auto flex items-center justify-center border border-slate-800">
                 <video
                   ref={videoRef}
                   autoPlay
@@ -337,9 +415,9 @@ export const CameraBoardScannerModal: React.FC<CameraBoardScannerModalProps> = (
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="w-[72%] aspect-square border-2 border-emerald-400/90 shadow-[0_0_0_9999px_rgba(2,6,23,0.45)] grid grid-cols-8 grid-rows-8">
+                  <div className="w-[72%] aspect-square border-2 border-emerald-400/90 grid grid-cols-8 grid-rows-8">
                     {Array.from({ length: 64 }).map((_, i) => (
-                      <div key={i} className="border border-emerald-300/25" />
+                      <div key={i} className="border border-emerald-300/35" />
                     ))}
                   </div>
                 </div>
