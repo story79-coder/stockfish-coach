@@ -3,6 +3,7 @@ import { Chess, validateFen, type Color, type PieceSymbol, type Square } from 'c
 import {
   AlertCircle,
   Bot,
+  Camera,
   CheckCircle2,
   Crown,
   Eraser,
@@ -14,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import type { PlayerColor } from '../types/chess';
+import { CameraBoardScannerModal } from './CameraBoardScannerModal';
 import { ChessPieceSvg } from './ChessPieces';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -169,9 +171,18 @@ function validateCustomBoard(
   };
 }
 
+export interface InitialScanData {
+  board: BoardMap;
+  turn: PlayerColor;
+  bottomColor: PlayerColor;
+  referenceDataUrl: string;
+  summary: string;
+}
+
 interface CustomBoardEditorProps {
   initialFen: string;
   initialOrientation: PlayerColor;
+  initialScan?: InitialScanData | null;
   onStartScenario: (fen: string, targetMode: 'vs-ai' | 'sandbox', aiSideChoice: PlayerColor) => void;
   onCancel: () => void;
 }
@@ -179,17 +190,31 @@ interface CustomBoardEditorProps {
 export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
   initialFen,
   initialOrientation,
+  initialScan = null,
   onStartScenario,
   onCancel,
 }) => {
-  const [board, setBoard] = useState<BoardMap>(() => fenToBoardMap(initialFen));
+  const [board, setBoard] = useState<BoardMap>(() =>
+    initialScan ? initialScan.board : fenToBoardMap(initialFen)
+  );
   const [turn, setTurn] = useState<PlayerColor>(() =>
-    initialFen.split(' ')[1] === 'b' ? 'b' : 'w'
+    initialScan ? initialScan.turn : initialFen.split(' ')[1] === 'b' ? 'b' : 'w'
   );
   const [aiPlayerSide, setAiPlayerSide] = useState<PlayerColor>(() =>
-    initialFen.split(' ')[1] === 'b' ? 'b' : 'w'
+    initialScan ? initialScan.turn : initialFen.split(' ')[1] === 'b' ? 'b' : 'w'
   );
-  const [orientation, setOrientation] = useState<PlayerColor>(initialOrientation);
+  const [orientation, setOrientation] = useState<PlayerColor>(
+    initialScan ? initialScan.bottomColor : initialOrientation
+  );
+  const [showScanner, setShowScanner] = useState(false);
+  const [scanReference, setScanReference] = useState<{
+    url: string;
+    summary: string;
+  } | null>(
+    initialScan
+      ? { url: initialScan.referenceDataUrl, summary: initialScan.summary }
+      : null
+  );
   const [tool, setTool] = useState<ToolSelection>({
     kind: 'piece',
     type: 'p',
@@ -352,7 +377,26 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
               Pilih bidak di palet lalu klik/seret ke petak papan (klik kanan untuk hapus).
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              onClick={() => setShowScanner(true)}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer"
+              title="Buka kamera atau upload screenshot untuk meniru posisi catur"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              Scan Kamera
+            </button>
+            <button
+              onClick={() => {
+                setBoard({});
+                setSelectedMoveSquare(null);
+              }}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-xs font-semibold text-rose-200 cursor-pointer"
+              title="Kosongkan seluruh 64 petak papan catur"
+            >
+              <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+              Kosongkan Papan
+            </button>
             <button
               onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 cursor-pointer"
@@ -368,6 +412,30 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
             </button>
           </div>
         </div>
+
+        {scanReference && (
+          <div className="rounded-xl bg-slate-900/90 border border-emerald-500/35 p-2.5 flex items-center gap-3">
+            <img
+              src={scanReference.url}
+              alt="Foto scan referensi"
+              className="w-16 h-16 rounded-lg object-cover border border-slate-700 shrink-0"
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold text-emerald-300">
+                Hasil Scan Foto / Screenshot
+              </p>
+              <p className="text-[11px] text-slate-300 leading-snug">
+                {scanReference.summary}
+              </p>
+            </div>
+            <button
+              onClick={() => setScanReference(null)}
+              className="text-[11px] text-slate-400 hover:text-slate-200 cursor-pointer shrink-0"
+            >
+              Tutup
+            </button>
+          </div>
+        )}
 
         {/* 8x8 Editor Grid */}
         <div className="w-full max-w-[560px] mx-auto lg:mx-0">
@@ -717,6 +785,20 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
           </div>
         </div>
       </aside>
+
+      {showScanner && (
+        <CameraBoardScannerModal
+          onApplyDetectedBoard={(detected, nextTurn, bottomCol, refUrl, summary) => {
+            setBoard(detected);
+            setTurn(nextTurn);
+            setAiPlayerSide(nextTurn);
+            setOrientation(bottomCol);
+            setScanReference({ url: refUrl, summary });
+            setShowScanner(false);
+          }}
+          onClose={() => setShowScanner(false)}
+        />
+      )}
     </main>
   );
 };

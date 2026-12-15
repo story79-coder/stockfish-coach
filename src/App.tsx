@@ -4,6 +4,7 @@ import { Chess, type PieceSymbol } from 'chess.js';
 import {
   Activity,
   Bot,
+  Camera,
   Check,
   Copy,
   Eye,
@@ -11,6 +12,7 @@ import {
   FlipVertical2,
   FolderInput,
   Lightbulb,
+  Lock,
   PictureInPicture2,
   Play,
   RotateCcw,
@@ -38,10 +40,13 @@ import {
   skillLevelToAccuracy,
   stockfishService,
 } from './engine/stockfishService';
+import { AuthGate } from './components/AuthGate';
+import { CameraBoardScannerModal } from './components/CameraBoardScannerModal';
 import { ChessBoard } from './components/ChessBoard';
-import { CustomBoardEditor } from './components/CustomBoardEditor';
+import { CustomBoardEditor, type InitialScanData } from './components/CustomBoardEditor';
 import { EvalBar } from './components/EvalBar';
 import { PipWindowContent } from './components/PipWindowContent';
+import { VisitorCounter } from './components/VisitorCounter';
 import { renderBoardToCanvas } from './utils/canvasPipRenderer';
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -97,10 +102,12 @@ function computeMaterial(fen: string): { whiteAdv: number } {
   return { whiteAdv: wScore - bScore };
 }
 
-export function App() {
+function ChessCoachApp({ onLock }: { onLock: () => void }) {
   const [fen, setFen] = useState<string>(STARTING_FEN);
   const [gameMode, setGameMode] = useState<GameMode>('vs-ai');
   const [isCustomMode, setIsCustomMode] = useState(false);
+  const [showHeaderScanner, setShowHeaderScanner] = useState(false);
+  const [pendingScanData, setPendingScanData] = useState<InitialScanData | null>(null);
   const [playerColor, setPlayerColor] = useState<PlayerColor>('w');
   const [orientation, setOrientation] = useState<PlayerColor>('w');
   const [moves, setMoves] = useState<MoveRecord[]>([]);
@@ -508,6 +515,7 @@ export function App() {
     setIsAnalyzing(false);
     setEngineLines([]);
     setIsCustomMode(false);
+    setPendingScanData(null);
     setGameMode(newMode);
   }, []);
 
@@ -517,6 +525,7 @@ export function App() {
     setIsAiThinking(false);
     setIsAnalyzing(false);
     setEngineLines([]);
+    setPendingScanData(null);
     setIsCustomMode(true);
   }, []);
 
@@ -535,6 +544,7 @@ export function App() {
       setPlayerColor(sideChoice);
       setOrientation(sideChoice);
       setIsCustomMode(false);
+      setPendingScanData(null);
       setFen(customFen);
     },
     []
@@ -953,6 +963,7 @@ export function App() {
                       ? 'Stockfish 19 WASM Aktif'
                       : 'Memuat Stockfish...'}
                 </span>
+                <VisitorCounter compact />
               </div>
               <p className="text-xs text-slate-400">
                 Latihan catur interaktif + rekomendasi langkah real-time & Floating PiP
@@ -1062,6 +1073,25 @@ export function App() {
                 Mini Tab
               </button>
             )}
+            <button
+              onClick={() => setShowHeaderScanner(true)}
+              title="Scan posisi catur dari kamera atau screenshot Chess.com"
+              className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 cursor-pointer"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              Scan Kamera
+            </button>
+            <button
+              onClick={() => {
+                closeAllPip();
+                onLock();
+              }}
+              title="Kunci aplikasi / Logout"
+              className="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-900 hover:bg-rose-600/20 border border-slate-700 hover:border-rose-500/40 text-slate-300 hover:text-rose-300 cursor-pointer"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              Kunci
+            </button>
           </div>
         </div>
       </header>
@@ -1084,10 +1114,15 @@ export function App() {
       {/* Main Content or Custom Board Editor */}
       {isCustomMode ? (
         <CustomBoardEditor
+          key={pendingScanData ? pendingScanData.referenceDataUrl.slice(0, 64) : 'editor'}
           initialFen={fen}
           initialOrientation={orientation}
+          initialScan={pendingScanData}
           onStartScenario={handleStartCustomScenario}
-          onCancel={() => setIsCustomMode(false)}
+          onCancel={() => {
+            setIsCustomMode(false);
+            setPendingScanData(null);
+          }}
         />
       ) : (
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1683,8 +1718,33 @@ export function App() {
           </div>
         </div>
       )}
+      {showHeaderScanner && (
+        <CameraBoardScannerModal
+          onApplyDetectedBoard={(detected, nextTurn, bottomCol, refUrl, summary) => {
+            stockfishService.stop();
+            sessionIdRef.current += 1;
+            setIsAiThinking(false);
+            setIsAnalyzing(false);
+            setEngineLines([]);
+            setPendingScanData({
+              board: detected,
+              turn: nextTurn,
+              bottomColor: bottomCol,
+              referenceDataUrl: refUrl,
+              summary,
+            });
+            setShowHeaderScanner(false);
+            setIsCustomMode(true);
+          }}
+          onClose={() => setShowHeaderScanner(false)}
+        />
+      )}
     </div>
   );
+}
+
+export function App() {
+  return <AuthGate>{({ onLock }) => <ChessCoachApp onLock={onLock} />}</AuthGate>;
 }
 
 export default App;
