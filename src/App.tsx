@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Chess, type PieceSymbol } from 'chess.js';
 import {
   Activity,
+  BookOpen,
   Bot,
   Camera,
   Check,
@@ -46,6 +47,7 @@ import { ChessBoard } from './components/ChessBoard';
 import { CustomBoardEditor, type InitialScanData } from './components/CustomBoardEditor';
 import { EvalBar } from './components/EvalBar';
 import { PipWindowContent } from './components/PipWindowContent';
+import { TrapOpeningLab } from './components/TrapOpeningLab';
 import { VisitorCounter } from './components/VisitorCounter';
 import { renderBoardToCanvas } from './utils/canvasPipRenderer';
 
@@ -106,6 +108,7 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
   const [fen, setFen] = useState<string>(STARTING_FEN);
   const [gameMode, setGameMode] = useState<GameMode>('vs-ai');
   const [isCustomMode, setIsCustomMode] = useState(false);
+  const [isTrapMode, setIsTrapMode] = useState(false);
   const [showHeaderScanner, setShowHeaderScanner] = useState(false);
   const [pendingScanData, setPendingScanData] = useState<InitialScanData | null>(null);
   const [playerColor, setPlayerColor] = useState<PlayerColor>('w');
@@ -290,7 +293,7 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
 
   // Trigger AI move or Coach analysis whenever FEN / Mode / Settings change
   useEffect(() => {
-    if (!engineReady || isCustomMode) return;
+    if (!engineReady || isCustomMode || isTrapMode) return;
     const sessId = sessionIdRef.current;
 
     if (isGameOver) {
@@ -365,6 +368,7 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
   }, [
     engineReady,
     isCustomMode,
+    isTrapMode,
     fen,
     gameMode,
     playerColor,
@@ -515,6 +519,7 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
     setIsAnalyzing(false);
     setEngineLines([]);
     setIsCustomMode(false);
+    setIsTrapMode(false);
     setPendingScanData(null);
     setGameMode(newMode);
   }, []);
@@ -526,8 +531,49 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
     setIsAnalyzing(false);
     setEngineLines([]);
     setPendingScanData(null);
+    setIsTrapMode(false);
     setIsCustomMode(true);
   }, []);
+
+  const handleOpenTrapLab = useCallback(() => {
+    stockfishService.stop();
+    sessionIdRef.current += 1;
+    setIsAiThinking(false);
+    setIsAnalyzing(false);
+    setEngineLines([]);
+    setPendingScanData(null);
+    setIsCustomMode(false);
+    setIsTrapMode(true);
+  }, []);
+
+  const handleLaunchFromTrapLab = useCallback(
+    (
+      trapFen: string,
+      trapMoves: MoveRecord[],
+      targetMode: GameMode,
+      side: PlayerColor
+    ) => {
+      stockfishService.stop();
+      sessionIdRef.current += 1;
+      setIsAiThinking(false);
+      setIsAnalyzing(false);
+      setMoves(trapMoves);
+      const last = trapMoves.length > 0 ? trapMoves[trapMoves.length - 1] : null;
+      setLastMove(last ? { from: last.from, to: last.to } : null);
+      setEngineLines([]);
+      setLastFeedback(null);
+      preMoveBestRef.current = null;
+      setGameMode(targetMode);
+      setPlayerColor(side);
+      setOrientation(side);
+      setIsCustomMode(false);
+      setIsTrapMode(false);
+      setPendingScanData(null);
+      setFen(trapFen);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    []
+  );
 
   const handleStartCustomScenario = useCallback(
     (customFen: string, targetMode: GameMode, sideChoice: PlayerColor) => {
@@ -544,6 +590,7 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
       setPlayerColor(sideChoice);
       setOrientation(sideChoice);
       setIsCustomMode(false);
+      setIsTrapMode(false);
       setPendingScanData(null);
       setFen(customFen);
     },
@@ -974,11 +1021,11 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
           {/* Mode + Side + PiP Controls */}
           <div className="flex flex-wrap items-center gap-2">
             {/* Mode Toggle */}
-            <div className="flex items-center rounded-xl bg-slate-900 p-1 border border-slate-800">
+            <div className="flex items-center flex-wrap rounded-xl bg-slate-900 p-1 border border-slate-800">
               <button
                 onClick={() => handleSwitchMode('vs-ai')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  !isCustomMode && gameMode === 'vs-ai'
+                  !isCustomMode && !isTrapMode && gameMode === 'vs-ai'
                     ? 'bg-emerald-600 text-white shadow'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
@@ -989,13 +1036,24 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
               <button
                 onClick={() => handleSwitchMode('sandbox')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  !isCustomMode && gameMode === 'sandbox'
+                  !isCustomMode && !isTrapMode && gameMode === 'sandbox'
                     ? 'bg-emerald-600 text-white shadow'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <Users className="w-3.5 h-3.5" />
                 Sandbox (2 Sisi)
+              </button>
+              <button
+                onClick={handleOpenTrapLab}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  isTrapMode
+                    ? 'bg-sky-600 text-white shadow'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                Trap & Opening
               </button>
               <button
                 onClick={handleOpenCustomEditor}
@@ -1111,8 +1169,13 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
         </div>
       )}
 
-      {/* Main Content or Custom Board Editor */}
-      {isCustomMode ? (
+      {/* Main Content, Trap & Opening Lab, or Custom Board Editor */}
+      {isTrapMode ? (
+        <TrapOpeningLab
+          engineReady={engineReady}
+          onLaunchInTrainer={handleLaunchFromTrapLab}
+        />
+      ) : isCustomMode ? (
         <CustomBoardEditor
           key={pendingScanData ? pendingScanData.referenceDataUrl.slice(0, 64) : 'editor'}
           initialFen={fen}
@@ -1734,6 +1797,7 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
               summary,
             });
             setShowHeaderScanner(false);
+            setIsTrapMode(false);
             setIsCustomMode(true);
           }}
           onClose={() => setShowHeaderScanner(false)}
