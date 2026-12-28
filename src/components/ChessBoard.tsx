@@ -178,7 +178,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
               onClick={() => handleSquareClick(sq)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => handleDrop(e, sq)}
-              className={`relative flex items-center justify-center ${baseColor} ${
+              className={`relative flex items-center justify-center touch-manipulation ${baseColor} ${
                 canInteract ? 'cursor-pointer' : 'cursor-default'
               }`}
             >

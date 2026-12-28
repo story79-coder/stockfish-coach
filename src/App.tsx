@@ -984,15 +984,15 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
       </div>
 
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-900/30">
-              <Swords className="w-5 h-5 text-white" />
+      <header className="lg:sticky lg:top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-900/30">
+              <Swords className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight text-white">
+                <h1 className="text-sm sm:text-base font-bold tracking-tight text-white">
                   Stockfish Coach
                 </h1>
                 <span
@@ -1012,7 +1012,7 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
                 </span>
                 <VisitorCounter compact />
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-[11px] text-slate-400 hidden lg:block">
                 Latihan catur interaktif + rekomendasi langkah real-time & Floating PiP
               </p>
             </div>
@@ -1188,9 +1188,9 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
           }}
         />
       ) : (
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-4 grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 items-start">
         {/* Left/Center: Board Area */}
-        <section className="lg:col-span-7 flex flex-col gap-3">
+        <section className="md:col-span-7 flex flex-col gap-2.5 md:sticky md:top-3 lg:top-24">
           {/* Top Player Banner */}
           <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-800">
             <div className="flex items-center gap-2.5">
@@ -1259,9 +1259,9 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
           </div>
 
           {/* Eval Bar + Chessboard */}
-          <div className="flex items-stretch gap-3">
+          <div className="flex items-stretch gap-2.5 sm:gap-3">
             <EvalBar score={currentEval} orientation={orientation} />
-            <div className="flex-1 max-w-[560px]">
+            <div className="flex-1 max-w-[min(100%,420px,50dvh)] md:max-w-[min(100%,480px,60dvh)] lg:max-w-[min(100%,560px,66dvh)] mx-auto md:mx-0">
               <ChessBoard
                 fen={fen}
                 orientation={orientation}
@@ -1324,7 +1324,7 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
         </section>
 
         {/* Right Column: Coach Analysis, Settings, Move List */}
-        <aside className="lg:col-span-5 flex flex-col gap-4">
+        <aside className="md:col-span-5 flex flex-col gap-3 sm:gap-4">
           {/* Coach Recommendation Hero Card */}
           <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-xl flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">

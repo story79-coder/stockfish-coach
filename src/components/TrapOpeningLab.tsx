@@ -311,7 +311,7 @@ export const TrapOpeningLab: React.FC<TrapOpeningLabProps> = ({
   const trapSideColor: PlayerColor = currentTrap.side === 'white' ? 'w' : 'b';
 
   return (
-    <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 flex flex-col gap-4">
+    <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-4 flex flex-col gap-4">
       {/* Sub-navigation bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900/90 border border-slate-800 px-4 py-3">
         <div className="flex items-center gap-2.5">
@@ -396,7 +396,7 @@ export const TrapOpeningLab: React.FC<TrapOpeningLabProps> = ({
               ))}
             </div>
 
-            <div className="flex flex-col gap-2 max-h-[480px] overflow-y-auto pr-1">
+            <div className="flex flex-col gap-2 max-h-[220px] lg:max-h-[480px] overflow-y-auto pr-1">
               {filteredTraps.length === 0 ? (
                 <p className="text-xs text-slate-500 text-center py-6">
                   Tidak ada trap yang cocok dengan pencarian.
@@ -516,7 +516,7 @@ export const TrapOpeningLab: React.FC<TrapOpeningLabProps> = ({
                 {showStockfishEval && (
                   <EvalBar score={currentEval} orientation={orientation} />
                 )}
-                <div className="flex-1 max-w-[440px]">
+                <div className="flex-1 max-w-[min(100%,400px,48dvh)] md:max-w-[min(100%,440px,58dvh)] mx-auto md:mx-0">
                   <ChessBoard
                     fen={currentFen}
                     orientation={orientation}
