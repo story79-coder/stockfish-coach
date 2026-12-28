@@ -1188,9 +1188,9 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
           }}
         />
       ) : (
-        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-4 grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 items-start">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-4 py-2.5 sm:py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4 lg:gap-6 items-start">
         {/* Left/Center: Board Area */}
-        <section className="md:col-span-7 flex flex-col gap-2.5 md:sticky md:top-3 lg:top-24">
+        <section className="sm:col-span-7 flex flex-col gap-2 sm:sticky sm:top-3 lg:top-20">
           {/* Top Player Banner */}
           <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-800">
             <div className="flex items-center gap-2.5">
@@ -1259,9 +1259,9 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
           </div>
 
           {/* Eval Bar + Chessboard */}
-          <div className="flex items-stretch gap-2.5 sm:gap-3">
+          <div className="flex items-stretch gap-2 sm:gap-3">
             <EvalBar score={currentEval} orientation={orientation} />
-            <div className="flex-1 max-w-[min(100%,420px,50dvh)] md:max-w-[min(100%,480px,60dvh)] lg:max-w-[min(100%,560px,66dvh)] mx-auto md:mx-0">
+            <div className="flex-1 max-w-[min(100%,350px,42dvh)] sm:max-w-[min(100%,420px,56dvh)] md:max-w-[min(100%,480px,60dvh)] lg:max-w-[min(100%,560px,66dvh)] mx-auto sm:mx-0">
               <ChessBoard
                 fen={fen}
                 orientation={orientation}
@@ -1324,7 +1324,7 @@ function ChessCoachApp({ onLock }: { onLock: () => void }) {
         </section>
 
         {/* Right Column: Coach Analysis, Settings, Move List */}
-        <aside className="md:col-span-5 flex flex-col gap-3 sm:gap-4">
+        <aside className="sm:col-span-5 flex flex-col gap-3 sm:gap-4">
           {/* Coach Recommendation Hero Card */}
           <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-xl flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">

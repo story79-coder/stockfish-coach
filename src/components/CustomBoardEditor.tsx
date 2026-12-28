@@ -364,49 +364,49 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
   };
 
   return (
-    <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-4 grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 items-start">
+    <main className="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-4 py-2 sm:py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4 lg:gap-6 items-start">
       {/* Left/Center: Interactive Editor Board */}
-      <section className="md:col-span-7 flex flex-col gap-2.5 md:sticky md:top-3 lg:top-24">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800">
+      <section className="sm:col-span-7 flex flex-col gap-2 sm:sticky sm:top-3 lg:top-20">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800">
           <div>
             <h2 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-amber-400" />
-              Editor Posisi Custom Skenario
+              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
+              Editor Posisi Custom
             </h2>
-            <p className="text-[11px] text-slate-400 hidden sm:block">
+            <p className="text-[11px] text-slate-400 hidden md:block">
               Pilih bidak di palet lalu tap/seret ke papan (tap bidak sama untuk hapus).
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1">
             <button
               onClick={() => setShowScanner(true)}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer touch-manipulation"
+              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] sm:text-xs font-semibold text-white cursor-pointer touch-manipulation"
               title="Buka kamera atau upload screenshot untuk meniru posisi catur"
             >
               <Camera className="w-3.5 h-3.5" />
-              Scan Kamera
+              Scan
             </button>
             <button
               onClick={() => {
                 setBoard({});
                 setSelectedMoveSquare(null);
               }}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-xs font-semibold text-rose-200 cursor-pointer touch-manipulation"
+              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-[11px] sm:text-xs font-semibold text-rose-200 cursor-pointer touch-manipulation"
               title="Kosongkan seluruh 64 petak papan catur"
             >
               <Trash2 className="w-3.5 h-3.5 text-rose-400" />
-              Kosongkan Papan
+              Kosongkan
             </button>
             <button
               onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 cursor-pointer touch-manipulation"
+              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] sm:text-xs text-slate-200 cursor-pointer touch-manipulation"
             >
               <FlipVertical2 className="w-3.5 h-3.5" />
               Putar
             </button>
             <button
               onClick={onCancel}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 cursor-pointer touch-manipulation"
+              className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] sm:text-xs text-slate-300 cursor-pointer touch-manipulation"
             >
               Kembali
             </button>
@@ -438,7 +438,7 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
         )}
 
         {/* 8x8 Editor Grid */}
-        <div className="w-full max-w-[min(100%,380px,45dvh)] md:max-w-[min(100%,460px,58dvh)] lg:max-w-[min(100%,540px,64dvh)] mx-auto md:mx-0">
+        <div className="w-full max-w-[min(100%,330px,40dvh)] sm:max-w-[min(100%,410px,56dvh)] md:max-w-[min(100%,460px,58dvh)] lg:max-w-[min(100%,540px,64dvh)] mx-auto sm:mx-0">
           <div className="relative w-full aspect-square select-none rounded-xl overflow-hidden shadow-2xl ring-2 ring-amber-500/40">
             <div className="grid grid-cols-8 grid-rows-8 w-full h-full">
               {boardSquares.map(({ sq, isLight, rankLabel, fileLabel }) => {
@@ -499,33 +499,33 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
       </section>
 
       {/* Right Column: Piece Palette, Turn Selector & Launch Actions */}
-      <aside className="md:col-span-5 flex flex-col gap-3">
+      <aside className="sm:col-span-5 flex flex-col gap-2.5">
         {/* Piece Palette Card */}
-        <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 sm:p-4 flex flex-col gap-2.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-2.5 sm:p-3 flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-1.5">
             <div>
-              <h3 className="text-xs sm:text-sm font-bold text-white">Palet Bidak &amp; Alat</h3>
+              <h3 className="text-xs font-bold text-white">Palet Bidak &amp; Alat</h3>
               <p className="text-[10px] text-emerald-300 font-medium">
                 {tool.kind === 'move'
-                  ? 'Mode Tap: Geser Bidak'
+                  ? 'Tap: Geser Bidak'
                   : tool.kind === 'erase'
-                    ? 'Mode Tap: Hapus Bidak'
-                    : `Mode Tap: ${PIECE_LABEL_ID[tool.type]} ${tool.color === 'w' ? 'Putih' : 'Hitam'}`}
+                    ? 'Tap: Hapus Bidak'
+                    : `Tap: ${PIECE_LABEL_ID[tool.type]} ${tool.color === 'w' ? 'Putih' : 'Hitam'}`}
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <button
                 onClick={() => {
                   setTool({ kind: 'move' });
                   setSelectedMoveSquare(null);
                 }}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer touch-manipulation ${
+                className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer touch-manipulation ${
                   tool.kind === 'move'
                     ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
                     : 'bg-slate-800 border-slate-700 text-slate-300'
                 }`}
               >
-                <Hand className="w-3.5 h-3.5" />
+                <Hand className="w-3 h-3" />
                 Geser
               </button>
               <button
@@ -533,24 +533,24 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
                   setTool({ kind: 'erase' });
                   setSelectedMoveSquare(null);
                 }}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer touch-manipulation ${
+                className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer touch-manipulation ${
                   tool.kind === 'erase'
                     ? 'bg-rose-500/20 border-rose-500/50 text-rose-300'
                     : 'bg-slate-800 border-slate-700 text-slate-300'
                 }`}
               >
-                <Eraser className="w-3.5 h-3.5" />
+                <Eraser className="w-3 h-3" />
                 Hapus
               </button>
             </div>
           </div>
 
           {/* White Pieces */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-semibold text-slate-400">
-              Bidak Putih (Klik / Seret ke Papan)
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-semibold text-slate-400">
+              Bidak Putih
             </span>
-            <div className="grid grid-cols-6 gap-1.5">
+            <div className="grid grid-cols-6 gap-1">
               {WHITE_PIECES.map((type) => {
                 const active =
                   tool.kind === 'piece' && tool.color === 'w' && tool.type === type;
@@ -568,13 +568,15 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
                       setSelectedMoveSquare(null);
                     }}
                     title={`${PIECE_LABEL_ID[type]} Putih`}
-                    className={`aspect-square rounded-xl p-1 sm:p-1.5 border transition cursor-pointer touch-manipulation flex items-center justify-center ${
+                    className={`h-9 sm:h-10 rounded-lg p-1 border transition cursor-pointer touch-manipulation flex items-center justify-center ${
                       active
-                        ? 'bg-emerald-500/25 border-emerald-400 ring-2 ring-emerald-400/40'
+                        ? 'bg-emerald-500/25 border-emerald-400 ring-1 ring-emerald-400/50'
                         : 'bg-slate-800/80 border-slate-700 hover:border-slate-500'
                     }`}
                   >
-                    <ChessPieceSvg type={type} color="w" />
+                    <div className="w-7 h-7 sm:w-8 sm:h-8">
+                      <ChessPieceSvg type={type} color="w" />
+                    </div>
                   </button>
                 );
               })}
@@ -582,11 +584,11 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
           </div>
 
           {/* Black Pieces */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-semibold text-slate-400">
-              Bidak Hitam (Klik / Seret ke Papan)
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-semibold text-slate-400">
+              Bidak Hitam
             </span>
-            <div className="grid grid-cols-6 gap-1.5">
+            <div className="grid grid-cols-6 gap-1">
               {BLACK_PIECES.map((type) => {
                 const active =
                   tool.kind === 'piece' && tool.color === 'b' && tool.type === type;
@@ -604,13 +606,15 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
                       setSelectedMoveSquare(null);
                     }}
                     title={`${PIECE_LABEL_ID[type]} Hitam`}
-                    className={`aspect-square rounded-xl p-1 sm:p-1.5 border transition cursor-pointer touch-manipulation flex items-center justify-center ${
+                    className={`h-9 sm:h-10 rounded-lg p-1 border transition cursor-pointer touch-manipulation flex items-center justify-center ${
                       active
-                        ? 'bg-emerald-500/25 border-emerald-400 ring-2 ring-emerald-400/40'
+                        ? 'bg-emerald-500/25 border-emerald-400 ring-1 ring-emerald-400/50'
                         : 'bg-slate-800/80 border-slate-700 hover:border-slate-500'
                     }`}
                   >
-                    <ChessPieceSvg type={type} color="b" />
+                    <div className="w-7 h-7 sm:w-8 sm:h-8">
+                      <ChessPieceSvg type={type} color="b" />
+                    </div>
                   </button>
                 );
               })}
@@ -618,7 +622,7 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
           </div>
 
           {/* Quick Board Setup Helpers */}
-          <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-800">
+          <div className="grid grid-cols-3 gap-1 pt-1 border-t border-slate-800">
             <button
               onClick={() =>
                 setBoard({
@@ -626,16 +630,16 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
                   e8: { type: 'k', color: 'b' },
                 })
               }
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 cursor-pointer"
+              className="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] sm:text-[11px] text-slate-200 cursor-pointer touch-manipulation"
             >
-              <Crown className="w-3.5 h-3.5 text-amber-400" />
-              2 Raja Saja
+              <Crown className="w-3 h-3 text-amber-400 shrink-0" />
+              2 Raja
             </button>
             <button
               onClick={() => setBoard({})}
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 cursor-pointer"
+              className="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] sm:text-[11px] text-slate-200 cursor-pointer touch-manipulation"
             >
-              <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+              <Trash2 className="w-3 h-3 text-rose-400 shrink-0" />
               Kosongkan
             </button>
             <button
@@ -644,16 +648,16 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
                   fenToBoardMap('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')
                 )
               }
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 cursor-pointer"
+              className="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] sm:text-[11px] text-slate-200 cursor-pointer touch-manipulation"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Posisi Awal
+              <RotateCcw className="w-3 h-3 shrink-0" />
+              Awal
             </button>
           </div>
         </div>
 
         {/* Turn & Castling Card */}
-        <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 sm:p-4 flex flex-col gap-2.5">
+        <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-2.5 sm:p-3 flex flex-col gap-2">
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-bold text-white">
               Siapa yang Jalan Duluan?
@@ -754,7 +758,7 @@ export const CustomBoardEditor: React.FC<CustomBoardEditorProps> = ({
         </div>
 
         {/* Validation & Launch Card */}
-        <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 sm:p-4 flex flex-col gap-2.5">
+        <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-2.5 sm:p-3 flex flex-col gap-2">
           <div
             className={`rounded-xl border px-3 py-2 flex items-start gap-2 text-xs ${
               validation.valid
